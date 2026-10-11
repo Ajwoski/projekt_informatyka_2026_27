@@ -1,6 +1,6 @@
 #include <iostream>
 int main()
 {
-    std::cout<<"MAM TEGO DOŚĆ"<<std::endl;
+    std::cout<<"Hello GIT"<<std::endl;
     return 0;
 }
