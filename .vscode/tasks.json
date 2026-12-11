@@ -1,37 +1,28 @@
 {
-  "version": "2.0.0",
-  "tasks": [
-    {
-      "label": "build",
-      "type": "process",
-      "command": "C:/msys64/ucrt64/bin/g++.exe",
-      "args": [
-        "-std=c++17",
-        "-g",
-        "-Wall",
-        "${file}",
-        "-o",
-        "gra.exe",
-        "-lsfml-graphics",
-        "-lsfml-window",
-        "-lsfml-system"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "group": { "kind": "build", "isDefault": true },
-      "problemMatcher": ["$gcc"]
-    },
-    {
-      "label": "run",
-      "type": "process",
-      "command": "${workspaceFolder}/gra.exe",
-      "options": {
-        "cwd": "${workspaceFolder}",
-        "env": { "PATH": "C:\\msys64\\ucrt64\\bin;${env:PATH}" }
-      },
-      "dependsOn": "build",
-      "problemMatcher": []
-    }
-  ]
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "type": "shell",
+            "label": "Build SFML (wszystkie .cpp w folderze)",
+            "command": "C:/msys64/ucrt64/bin/g++.exe",
+            "args": [
+                "-std=c++17",
+                "-g",
+                "${fileDirname}/*.cpp",
+                "-o",
+                "${fileDirname}/${fileDirnameBasename}.exe",
+                "-lsfml-graphics",
+                "-lsfml-window",
+                "-lsfml-system"
+            ],
+            "options": {
+                "cwd": "${fileDirname}"
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": ["$gcc"]
+        }
+    ]
 }

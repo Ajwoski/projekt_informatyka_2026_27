@@ -32,9 +32,9 @@ private:
     }
 
 public:
-    statek(float rozmiar, float x, float y)
-        : rozmiar(rozmiar), x(x), y(y), predkosc(5.f), zycia(ZYCIA_START), nietykalnosc(0),
-          ksztalt(sf::PrimitiveType::Triangles)
+    statek(float rozmiar, float x, float y, int startoweZycia = ZYCIA_START)
+    : rozmiar(rozmiar), x(x), y(y), predkosc(5.f), zycia(startoweZycia), nietykalnosc(0),
+      ksztalt(sf::PrimitiveType::Triangles)
     {
         float s = rozmiar;
 
@@ -54,7 +54,7 @@ public:
         wielokat({{0.15f * s, 0.34f * s}, {0.95f * s, 0.30f * s}, {1.50f * s, 0.50f * s},
                   {0.95f * s, 0.70f * s}, {0.15f * s, 0.66f * s}},
                  sf::Color(210, 215, 225));
-
+        
         // pilot (kabina): koło złożone z 24 trójkątów
         const float PI = 3.14159265f;
         const int SEGMENTOW = 24;
@@ -70,6 +70,15 @@ public:
                     sf::Color(65, 253, 254));
         }
     }
+
+    float getY() const { return y; }
+    void ustawY(float noweY)
+    {
+        y = std::clamp(noweY, 0.f, static_cast<float>(WYSOKOSC) - rozmiar);
+    }
+    void ustawZycia(int noweZycia) { zycia = std::max(0, noweZycia); }
+
+    
 
     void przesun()
     {
@@ -106,7 +115,12 @@ public:
     bool nietykalny() const { return nietykalnosc > 0; }
     int ileZyc() const { return zycia; }
 
-  
+
+    sf::Vector2f punktWystrzalu() const
+    {
+        return {x + 1.55f * rozmiar + 4.f, y + 0.50f * rozmiar};
+    }
+
     bool trafiony()
     {
         if (zycia == 0)

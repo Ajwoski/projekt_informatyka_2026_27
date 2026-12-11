@@ -17,11 +17,11 @@ private:
     float x, y;
     float predkoscX, predkoscY;
     bool aktywna;
-    float kat, obrot; // aktualny kąt obrotu i prędkość obrotu (w radianach) (żeby te kratery byly randomowo)
+    float kat, obrot;
     sf::CircleShape ksztalt;
     std::vector<krater> kratery;
+    typPlanety typ;
 
-    // ustawia kometę
     void odswiez()
     {
         ksztalt.setPosition({x, y});
@@ -30,7 +30,7 @@ private:
         float cy = y + promien;
         float c = std::cos(kat);
         float s = std::sin(kat);
-        for (auto &k : kratery)// obraca kratery razem z kometa
+        for (auto &k : kratery)
         {
             float rx = k.dx * c - k.dy * s;
             float ry = k.dx * s + k.dy * c;
@@ -86,21 +86,36 @@ public:
 
     bool czyAktywna() const { return aktywna; } // czy kometa jest aktualnie na ekranie
     void dezaktywuj() { aktywna = false; }
+    void odswiezKsztalt() { odswiez(); }
+    typPlanety getTyp() const { return typ; }
 
-    void resetuj()
+    void odtworzZapis(typPlanety t, float r, float px, float py, float vx, float vy, float k, float obr)
+    {
+        typ = t;
+        promien = r;
+        ksztalt.setRadius(promien);
+        x = px;
+        y = py;
+        predkoscX = vx;
+        predkoscY = vy;
+        kat = k;
+        obrot = obr;
+        aktywna = true;
+        odswiez();
+    }
+    void resetuj(float mnoznikPredkosci = 1.0f)
     {
         aktywna = true;
         x = SZEROKOSC + 2 * promien;
         y = static_cast<float>(rand() % static_cast<int>(WYSOKOSC - 2 * promien));
-        predkoscX = -static_cast<float>(3 + rand() % 4); // w lewo
-        predkoscY = static_cast<float>(1 + rand() % 3);
+        predkoscX = -static_cast<float>(3 + rand() % 4) * mnoznikPredkosci; // w lewo
+        predkoscY = static_cast<float>(1 + rand() % 3) * mnoznikPredkosci;
         if (rand() % 2 == 0)
             predkoscY = -predkoscY;
         kat = (rand() % 628) / 100.f;
         obrot = ((rand() % 21) - 10) / 200.f; // -0.05 .. 0.05 rad na klatkę
         odswiez();
     }
-
     void przesun()
     {
         if (!aktywna)
@@ -129,65 +144,17 @@ public:
         odswiez();
     }
 
-    // zderzenie z drugą kometą: odbicie w pionie
-    void zderzenie(kometa &inna)
-    {
-        if (!aktywna || !inna.aktywna)
-            return;
-        // komety niewidoczne (przed wejsciem do planszy) nie zderzają się
-        if (x >= SZEROKOSC || inna.x >= SZEROKOSC)
-            return;
+    float getX() const { return x; }
+    float getY() const { return y; }
+    float getPromien() const { return promien; }
+    float srodekX() const { return x + promien; }
+    float srodekY() const { return y + promien; }
+    float getPredkoscX() const { return predkoscX; }
+    float getPredkoscY() const { return predkoscY; }
 
-        // różnica położeń środków kół (do robienia kolizji)
-        float dx = (inna.x + inna.promien) - (x + promien);
-        float dy = (inna.y + inna.promien) - (y + promien);
-        float suma = promien + inna.promien;
-
-        if (dx * dx + dy * dy >= suma * suma)
-            return; // nie stykają się
-
-        // zależnie od tego ktora kometa jest wyzej, ta idzie w gore, druga odbija ise w dol
-        kometa &gorna = (dy >= 0.f) ? *this : inna;
-        kometa &dolna = (dy >= 0.f) ? inna : *this;
-
-        // ile trzeba je rozsunąć w pionie, żeby kółka ledwo się stykały
-        float wymagany = std::sqrt(suma * suma - dx * dx);
-        float brak = wymagany - std::abs(dy) + 0.5f;
-        float gora = brak / 2.f;
-        float dol = brak / 2.f;
-
-        // jeśli jedna jest przy krawędzi ekranu, resztę przesuwa druga
-        float miejsceGora = gorna.y;
-        float miejsceDol = WYSOKOSC - 2 * dolna.promien - dolna.y;
-        if (gora > miejsceGora) 
-        { dol += gora - miejsceGora; gora = miejsceGora; }
-        if (dol > miejsceDol) 
-        { gora += dol - miejsceDol; dol = miejsceDol; }
-
-        gorna.y = std::max(0.f, gorna.y - gora);
-        dolna.y = std::min(WYSOKOSC - 2 * dolna.promien, dolna.y + dol);
-
-        // prędkość pozioma: obie lecą tak samo (średnia), więc ta z tyłu nie dogoni tej z przodu
-        float sredniaX = (predkoscX + inna.predkoscX) / 2.f;
-        predkoscX = sredniaX;
-        inna.predkoscX = sredniaX;
-
-        // odbicie w pionie liczymy RAZ: tylko jeśli jeszcze się nie oddalają
-        if (gorna.predkoscY >= dolna.predkoscY)
-        {
-            const float SPREZYSTOSC = 1.0f; // 1.0 = Vy = -Vy, 0.8 = traci 20% prędkości
-            float vGorna = std::abs(gorna.predkoscY) * SPREZYSTOSC;
-            float vDolna = std::abs(dolna.predkoscY) * SPREZYSTOSC;
-            if (vGorna < 1.f) vGorna = 1.f; // żeby nie zawisły w miejscu
-            if (vDolna < 1.f) vDolna = 1.f;
-
-            gorna.predkoscY = -vGorna; // wyższa leci w górę
-            dolna.predkoscY = vDolna;  // niższa leci w dół
-        }
-
-        odswiez();
-        inna.odswiez();
-    }
+    void ustawY(float noweY) { y = noweY; }
+    void ustawPredkoscX(float vx) { predkoscX = vx; }
+    void ustawPredkoscY(float vy) { predkoscY = vy; }
 
     void rysuj(sf::RenderWindow &okno)
     {
